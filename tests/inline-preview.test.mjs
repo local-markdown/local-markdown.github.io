@@ -4,7 +4,7 @@ import test from "node:test";
 import { parser, Strikethrough } from "@lezer/markdown";
 import { parseHTML } from "linkedom";
 
-const source = readFileSync(new URL("../local-markdown.html", import.meta.url), "utf8");
+const source = readFileSync(new URL("../local-markdown-online.html", import.meta.url), "utf8");
 function extractFunction(name) {
   const match = new RegExp(`^( +)(?:async )?function ${name}\\(`, "m").exec(source);
   assert.ok(match, `Missing ${name}`);

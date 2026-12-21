@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-const html = readFileSync(new URL("../local-markdown-offline-test.html", import.meta.url), "utf8");
+const html = readFileSync(new URL("../local-markdown.html", import.meta.url), "utf8");
 function extract(name) {
   const match = new RegExp(`^      (?:async )?function ${name}\\(`, "m").exec(html);
   assert.ok(match, `Missing ${name}`);

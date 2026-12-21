@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-const source = readFileSync(new URL("../local-markdown.html", import.meta.url), "utf8");
+const source = readFileSync(new URL("../local-markdown-online.html", import.meta.url), "utf8");
 
 function extractFunction(name) {
   const marker = new RegExp(`^( +)(?:async )?function ${name}\\(`, "m");
   const match = marker.exec(source);
-  assert.ok(match, `Missing ${name}() in local-markdown.html`);
+  assert.ok(match, `Missing ${name}() in local-markdown-online.html`);
   const nextFunction = new RegExp(`^${match[1]}(?:async )?function `, "gm");
   nextFunction.lastIndex = match.index + match[0].length;
   const next = nextFunction.exec(source);

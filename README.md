@@ -10,16 +10,28 @@
   <a href="https://local-markdown.github.io/"><strong>Open Local Markdown</strong></a>
 </p>
 
-Open Local Markdown in desktop Chrome or Edge, choose a Markdown file, and start writing. You do not need to download an app or create an account. Local Markdown saves changes directly to files on your computer.
-
 ## Get started
 
-1. Open the [online editor](https://local-markdown.github.io/) in desktop Chrome or Edge.
+Local Markdown works offline without browser storage. Open it in desktop Chrome or Edge, or [download `local-markdown.html`](https://github.com/local-markdown/local-markdown.github.io/raw/refs/heads/main/local-markdown.html) and double-click the file.
+
+Choose **Open folder…** and grant read/write access. The first time, the editor lists Markdown files in that folder. Use **+ → New .md** to create a note that saves automatically. Select the same folder on each launch to restore open notes, sections, tags, order and preferences.
+
+The editor saves the workspace in `.local-markdown.json` and keeps the previous valid version in `.local-markdown.backup.json`. It recovers from the backup if the main file is missing or damaged. Back up your Markdown files separately. Files outside the selected folder stay in their original locations and must be reopened manually.
+
+## Online edition
+
+[Open the online edition](https://local-markdown.github.io/local-markdown-online.html) for Excalidraw, Mermaid previews, remote images, Word export or a previous browser session. This edition needs internet access.
+
+Open Local Markdown in desktop Chrome or Edge, choose a Markdown file, and start writing. You do not need to download an app or create an account. Local Markdown saves changes directly to files on your computer.
+
+### Get started
+
+1. Open the [online editor](https://local-markdown.github.io/local-markdown-online.html) in desktop Chrome or Edge.
 2. Select **+**, then choose **Open File** for an existing `.md` file or **New .md** or **New .excalidraw** to create one.
 3. Grant access to the file when your browser asks.
 4. Hover over a new file, select **⋯**, then **Save…** once. After that, changes save automatically.
 
-## Features
+### Features
 
 - One Obsidian-style Markdown view powered by CodeMirror 6
 - Every Markdown newline is preserved through editing, undo, refresh, and live preview
@@ -62,7 +74,7 @@ Right-click a file or open its **⋯** menu to toggle **Red**, **Yellow**, and *
 
 On desktop, drag the sidebar’s right edge to adjust its width. The width is remembered after refresh. You can also focus the edge and use Left/Right arrows (hold Shift for larger steps), or double-click it to reset.
 
-## Draw with Excalidraw
+### Draw with Excalidraw
 
 Select **+ → New .excalidraw** to create a standalone `.excalidraw` drawing. Drawing changes are kept in your session; select **Done**, then use the file’s **⋯ → Save…** action to save it locally. Select it in the sidebar to view its preview; use **Edit drawing** or double-click the preview to edit it. Existing drawings can also be opened with **Open File…**. Once saved locally, changes save automatically.
 
@@ -76,7 +88,7 @@ The **Library** panel starts empty. Use **Browse libraries → Add to Excalidraw
 
 When opening the standalone HTML file directly (`file://`), use **Download** in the catalogue, then **Library → ⋯ → Open** to import the downloaded `.excalidrawlib` file. Browsers block the catalogue's **Add to Excalidraw** return link to local files; that one-click flow requires opening Local Markdown over HTTP, such as GitHub Pages or localhost.
 
-## Privacy and browser support
+### Privacy and browser support
 
 The editor is delivered by GitHub Pages, but your documents are not uploaded to GitHub or another server. Your browser grants access only to the files you choose. Local Markdown also keeps a browser-local copy so it can restore your session after a refresh.
 
@@ -86,17 +98,9 @@ On iPhone and browsers without a save picker, **Save Markdown** and **Save As** 
 
 An internet connection is required to open the editor and load CodeMirror 6 from jsDelivr. Excalidraw is loaded from esm.sh only when you open the drawing tool.
 
-## Run the standalone file
+### Run the online edition locally
 
-If you prefer, you can still download [`local-markdown.html`](https://github.com/local-markdown/local-markdown.github.io/raw/refs/heads/main/local-markdown.html) and open it directly in desktop Chrome or Edge.
-
-## Offline edition
-
-[Open the offline edition](https://local-markdown.github.io/local-markdown-offline.html) or [download the single HTML file](https://github.com/local-markdown/local-markdown.github.io/raw/refs/heads/main/local-markdown-offline-test.html) and double-click it in desktop Chrome or Edge. The editor works without an internet connection or browser storage. Excalidraw, Mermaid previews, remote images and Word export are unavailable in this edition.
-
-Choose **Open folder…** and grant read/write access. The first time, the editor lists Markdown files in that folder. Select the same folder on each launch to restore open notes, sections, tags, order and preferences.
-
-The editor saves the workspace in `.local-markdown.json` and keeps the previous valid version in `.local-markdown.backup.json`. It recovers from the backup if the main file is missing or damaged. Back up your Markdown files separately. Files outside the selected folder stay in their original locations and must be reopened manually.
+If you prefer, you can still download [`local-markdown-online.html`](https://github.com/local-markdown/local-markdown.github.io/raw/refs/heads/main/local-markdown-online.html) and open it directly in desktop Chrome or Edge.
 
 ## Run tests
 

@@ -32,7 +32,8 @@ jobs:
         run: |
           mkdir -p _site
           cp local-markdown.html _site/index.html
-          cp local-markdown-offline-test.html _site/local-markdown-offline.html
+          cp local-markdown.html _site/local-markdown-offline.html
+          cp local-markdown-online.html _site/local-markdown-online.html
 
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
