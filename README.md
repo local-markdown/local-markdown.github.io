@@ -90,6 +90,14 @@ An internet connection is required to open the editor and load CodeMirror 6 from
 
 If you prefer, you can still download [`local-markdown.html`](https://github.com/local-markdown/local-markdown.github.io/raw/refs/heads/main/local-markdown.html) and open it directly in desktop Chrome or Edge.
 
+## Offline edition
+
+[Open the offline edition](https://local-markdown.github.io/local-markdown-offline.html) or [download the single HTML file](https://github.com/local-markdown/local-markdown.github.io/raw/refs/heads/main/local-markdown-offline-test.html) and double-click it in desktop Chrome or Edge. The editor works without an internet connection or browser storage. Excalidraw, Mermaid previews, remote images and Word export are unavailable in this edition.
+
+Choose **Open folder…** and grant read/write access. The first time, the editor lists Markdown files in that folder. Select the same folder on each launch to restore open notes, sections, tags, order and preferences.
+
+The editor saves the workspace in `.local-markdown.json` and keeps the previous valid version in `.local-markdown.backup.json`. It recovers from the backup if the main file is missing or damaged. Back up your Markdown files separately. Files outside the selected folder stay in their original locations and must be reopened manually.
+
 ## Run tests
 
 Run `npm ci` followed by `npm test`. The test-only dependencies exercise inline rendering with the same pinned Markdown parser as the app and check table DOM round-trips. The app remains a standalone HTML file with no build step.
