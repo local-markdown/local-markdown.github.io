@@ -1333,6 +1333,11 @@
               <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.75 5h5l1.5 2h8v9h-14.5V5Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"></path></svg>
               Change folder…
             </button>
+            <button class="LocalMarkdown-new-option" id="LocalMarkdown-forget-folder" type="button" role="menuitem" hidden
+              title="Stop reopening this folder automatically. Files stay on disk.">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.75 5h5l1.5 2h8v9h-14.5V5ZM7 11.5h6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"></path></svg>
+              Forget folder
+            </button>
           </div>
         </div>
       </div>
@@ -1861,6 +1866,9 @@ var LocalMarkdownOffline=(()=>{var cr=Object.defineProperty;var Zd=Object.getOwn
       "use strict";
 
       let workspace = null;
+      const folderMemory = createFolderMemory();
+      const startupRestore = new AbortController();
+      let rememberedFolder = null;
       const workspaceButton = document.querySelector("#LocalMarkdown-workspace");
       const workspaceName = document.querySelector("#LocalMarkdown-workspace-name");
       const workspaceStatus = document.querySelector("#LocalMarkdown-workspace-status");
@@ -1885,6 +1893,7 @@ var LocalMarkdownOffline=(()=>{var cr=Object.defineProperty;var Zd=Object.getOwn
       const defaultFolderLabel = document.querySelector("#LocalMarkdown-folder-label");
       const defaultFolderButton = document.querySelector("#LocalMarkdown-choose-folder");
       const changeDefaultFolderButton = document.querySelector("#LocalMarkdown-change-folder");
+      const forgetFolderButton = document.querySelector("#LocalMarkdown-forget-folder");
       const mainElement = document.querySelector(".LocalMarkdown-main");
       const filenameElement = document.querySelector("#LocalMarkdown-filename");
       const statusElement = document.querySelector("#LocalMarkdown-status");
@@ -2449,13 +2458,13 @@ var LocalMarkdownOffline=(()=>{var cr=Object.defineProperty;var Zd=Object.getOwn
       const exampleText = [
         "# Local Markdown",
         "",
-        "Choose **Open folder…** to start. Select the same folder next time to bring back your notes, sections, tags and settings.",
+        "Choose **Open folder…** to start. The editor remembers your last folder when Chrome allows it. If asked, click **Reconnect folder…** to restore your notes, sections, tags and settings.",
         "",
         "Use **+ → New .md** to create a note. After you choose a folder, new notes save there automatically. **Open File…** edits a file in its original location.",
         "",
         "Notes stay in Markdown files. The folder also holds `.local-markdown.json` and `.local-markdown.backup.json`. These save your workspace layout and preferences. Keep separate backups of your notes.",
         "",
-        "Without a folder, save or download new notes before closing. The editor works offline without browser storage.",
+        "Only the folder reference is saved in the browser. Use **+ → Forget folder** to remove it. If browser storage is blocked, select your folder each time. Without a folder, save or download new notes before closing.",
         "",
         "## Inline text",
         "**Bold text**, *italic text*, ~~strikethrough~~, and `inline code`.",
@@ -3136,6 +3145,68 @@ var LocalMarkdownOffline=(()=>{var cr=Object.defineProperty;var Zd=Object.getOwn
 
       function targetName(target) {
         return target?.file?.name || "file";
+      }
+
+      // This optional database holds one directory handle, never a session or a note.
+      // Keep it separate from the online edition's browser database.
+      function createFolderMemory(timeout = 2000) {
+        let writes = Promise.resolve();
+
+        function access(mode, operation) {
+          return new Promise(resolve => {
+            let database, transaction, finished = false;
+            const timer = setTimeout(fail, timeout);
+            function finish(result) {
+              if (finished) return;
+              finished = true;
+              clearTimeout(timer);
+              database?.close();
+              resolve(result);
+            }
+            function fail() {
+              if (finished) return;
+              try { transaction?.abort(); } catch {}
+              finish(null);
+            }
+            try {
+              const open = globalThis.indexedDB.open("LocalMarkdownOffline", 1);
+              open.onerror = open.onblocked = fail;
+              open.onupgradeneeded = () => {
+                if (finished) return open.transaction?.abort();
+                open.result.createObjectStore("folder");
+              };
+              open.onsuccess = () => {
+                database = open.result;
+                if (finished) return database.close();
+                try {
+                  transaction = database.transaction("folder", mode);
+                  transaction.onabort = () => finish(null);
+                  transaction.onerror = fail;
+                  const request = operation(transaction.objectStore("folder"));
+                  transaction.oncomplete = () => finish(mode === "readonly" ? request.result : true);
+                } catch { fail(); }
+              };
+            } catch { fail(); }
+          });
+        }
+
+        async function read() {
+          await writes;
+          const handle = await access("readonly", store => store.get("last"));
+          if (handle?.kind !== "directory" || typeof handle.name !== "string"
+              || !["getFileHandle", "entries", "queryPermission", "requestPermission"]
+                .every(method => typeof handle[method] === "function")) return null;
+          return handle;
+        }
+
+        function write(directory) {
+          // A slow write must never replace a newer selection or undo Forget.
+          writes = writes.then(() => access("readwrite", store =>
+            directory ? store.put(directory, "last") : store.delete("last"))).then(Boolean);
+          return writes;
+        }
+
+        return { read, write };
       }
 
       function createWorkspaceStore(directory, validate) {
@@ -6572,20 +6643,83 @@ var LocalMarkdownOffline=(()=>{var cr=Object.defineProperty;var Zd=Object.getOwn
 
       function renderDefaultFolder() {
         const directory = session.defaultDirectoryHandle;
+        const pending = !workspace && rememberedFolder?.needsPermission;
+        const reconnect = pending || (directory && session.defaultDirectoryNeedsPermission);
         const supported = typeof window.showDirectoryPicker === "function";
         defaultFolderButton.hidden = !supported;
         workspaceButton.hidden = !supported;
-        changeDefaultFolderButton.hidden = !supported || !directory || !session.defaultDirectoryNeedsPermission;
-        defaultFolderLabel.textContent = directory && session.defaultDirectoryNeedsPermission
-          ? "Reconnect folder…" : directory ? "Change folder…" : "Open folder…";
-        defaultFolderButton.title = directory?.name || "";
+        changeDefaultFolderButton.hidden = !supported || !reconnect;
+        forgetFolderButton.hidden = !supported || !rememberedFolder;
+        defaultFolderLabel.textContent = reconnect ? "Reconnect folder…" : directory ? "Change folder…" : "Open folder…";
+        defaultFolderButton.title = pending ? rememberedFolder.directory.name : directory?.name || "";
+        if (!workspace) {
+          workspaceName.textContent = pending ? rememberedFolder.directory.name : "Open folder…";
+          showWorkspaceStatus(pending ? "Reconnect folder…" : "Restore or create a workspace");
+        }
       }
 
-      async function prepareFolder(directory, previous) {
+      async function restoreLastFolder() {
+        if (typeof window.showDirectoryPicker !== "function") return;
+        // Never let a slow permission check or disk read take over a new draft.
+        const { signal } = startupRestore;
+        const cancel = () => startupRestore.abort();
+        for (const type of ["pointerdown", "keydown", "input", "click", "drop", "paste", "pagehide"]) {
+          window.addEventListener(type, cancel, { capture: true, signal });
+        }
+        try {
+          const directory = await folderMemory.read();
+          if (!directory || signal.aborted || workspace) return;
+          const permission = await handlePermission(directory, "readwrite");
+          if (signal.aborted || workspace) return;
+          rememberedFolder = { directory, needsPermission: permission === "prompt" };
+          if (permission === "granted") {
+            const prepared = await prepareFolder(directory, null, signal);
+            if (signal.aborted || workspace) return;
+            installFolder(prepared);
+          }
+        } catch {
+          if (!signal.aborted) updateStatus("Last folder unavailable. Choose a folder to continue.");
+        } finally {
+          if (!signal.aborted) renderDefaultFolder();
+          cancel();
+        }
+      }
+
+      async function rememberFolder(directory) {
+        const saved = await folderMemory.write(directory);
+        if (workspace?.directory !== directory) return;
+        if (saved) rememberedFolder = { directory };
+        else if (!activeFile().dirty) updateStatus("Could not remember this folder. Choose it again next time.");
+        renderDefaultFolder();
+      }
+
+      function setFolderControlsDisabled(disabled) {
+        for (const button of [defaultFolderButton, changeDefaultFolderButton, forgetFolderButton, workspaceButton]) {
+          button.disabled = disabled;
+        }
+      }
+
+      async function forgetFolder() {
+        setFolderControlsDisabled(true);
+        if (await folderMemory.write(null)) {
+          rememberedFolder = null;
+          updateStatus("Folder forgotten. Files remain on disk.");
+        } else {
+          updateStatus("Could not forget the folder. Try again.");
+        }
+        setFolderControlsDisabled(false);
+        renderDefaultFolder();
+      }
+
+      async function prepareFolder(directory, previous, signal) {
         const store = createWorkspaceStore(directory, validWorkspace);
         const { source, value, readOnly } = await store.read();
+        if (signal?.aborted) return;
         const entries = new Map();
-        for await (const [name, handle] of directory.entries()) entries.set(name, handle);
+        for await (const [name, handle] of directory.entries()) {
+          if (signal?.aborted) return;
+          entries.set(name, handle);
+        }
 
         // A fresh folder or two unusable copies can be rebuilt from Markdown.
         // Otherwise the saved list is authoritative, including intentionally closed tabs.
@@ -6604,6 +6738,7 @@ var LocalMarkdownOffline=(()=>{var cr=Object.defineProperty;var Zd=Object.getOwn
         let unreadable = 0;
         let attachmentWarning = false;
         for (const note of notes) {
+          if (signal?.aborted) return;
           const handle = entries.get(note.name);
           if (handle?.kind !== "file") {
             missing++;
@@ -6719,7 +6854,10 @@ var LocalMarkdownOffline=(()=>{var cr=Object.defineProperty;var Zd=Object.getOwn
 
       async function chooseDefaultFolder({ chooseNew = false } = {}) {
         if (defaultFolderButton.disabled) return;
-        defaultFolderButton.disabled = changeDefaultFolderButton.disabled = workspaceButton.disabled = true;
+        startupRestore.abort();
+        const reconnect = !chooseNew && !workspace && rememberedFolder?.needsPermission
+          ? rememberedFolder.directory : null;
+        setFolderControlsDisabled(true);
         try {
           if (!chooseNew && workspace && session.defaultDirectoryNeedsPermission) {
             const directory = workspace.directory;
@@ -6737,8 +6875,12 @@ var LocalMarkdownOffline=(()=>{var cr=Object.defineProperty;var Zd=Object.getOwn
             await flushWorkspace();
             return;
           }
-          const directory = await window.showDirectoryPicker({ id: "LocalMarkdownFolder", mode: "readwrite" });
-          if (await handlePermission(directory, "readwrite") !== "granted") {
+          const directory = reconnect || await window.showDirectoryPicker({ id: "LocalMarkdownFolder", mode: "readwrite" });
+          const permission = reconnect
+            ? await directory.requestPermission({ mode: "readwrite" })
+            : await handlePermission(directory, "readwrite");
+          if (permission !== "granted") {
+            if (reconnect) rememberedFolder.needsPermission = false;
             updateStatus("Folder access required");
             return;
           }
@@ -6748,11 +6890,13 @@ var LocalMarkdownOffline=(()=>{var cr=Object.defineProperty;var Zd=Object.getOwn
           updateStatus("Opening folder…");
           const prepared = await prepareFolder(directory, workspace);
           installFolder(prepared);
+          if (!reconnect) void rememberFolder(directory);
         } catch (error) {
+          if (reconnect) rememberedFolder.needsPermission = false;
           if (error?.name !== "AbortError") updateStatus("Could not open the folder or read its workspace");
         } finally {
           appElement.inert = false;
-          defaultFolderButton.disabled = changeDefaultFolderButton.disabled = workspaceButton.disabled = false;
+          setFolderControlsDisabled(false);
           renderDefaultFolder();
         }
       }
@@ -7805,6 +7949,10 @@ var LocalMarkdownOffline=(()=>{var cr=Object.defineProperty;var Zd=Object.getOwn
       changeDefaultFolderButton.addEventListener("click", () => {
         setNewMenuOpen(false);
         void chooseDefaultFolder({ chooseNew: true });
+      });
+      forgetFolderButton.addEventListener("click", () => {
+        setNewMenuOpen(false);
+        void forgetFolder();
       });
       openFileButton.addEventListener("click", () => {
         closeFileContextMenu();
@@ -9688,6 +9836,7 @@ var LocalMarkdownOffline=(()=>{var cr=Object.defineProperty;var Zd=Object.getOwn
 
       try {
         await initializeCodeMirror();
+        void restoreLastFolder();
       } catch (error) {
         console.error(error);
         editorElement.dataset.initializationError = error?.message || String(error);

@@ -12,9 +12,11 @@
 
 ## Get started
 
-Local Markdown works offline without browser storage. Open it in desktop Chrome or Edge, or [download `local-markdown.html`](https://github.com/local-markdown/local-markdown.github.io/raw/refs/heads/main/local-markdown.html) and double-click the file.
+Local Markdown works offline, even when browser storage is blocked. Open it in desktop Chrome or Edge, or [download `local-markdown.html`](https://github.com/local-markdown/local-markdown.github.io/raw/refs/heads/main/local-markdown.html) and double-click the file.
 
-Choose **Open folder…** and grant read/write access. The first time, the editor lists Markdown files in that folder. Use **+ → New .md** to create a note that saves automatically. Select the same folder on each launch to restore open notes, sections, tags, order and preferences.
+Choose **Open folder…** and grant read/write access. The first time, the editor lists Markdown files in that folder. Use **+ → New .md** to create a note that saves automatically.
+
+The editor remembers only the last folder reference in IndexedDB. On launch it reopens the folder and restores open notes, sections, tags, order and preferences. If the browser needs permission again, click **Reconnect folder…**. If browser storage is blocked, choose the folder manually. **+ → Forget folder** clears the reference and leaves the current workspace and files intact.
 
 The editor saves the workspace in `.local-markdown.json` and keeps the previous valid version in `.local-markdown.backup.json`. It recovers from the backup if the main file is missing or damaged. Back up your Markdown files separately. Files outside the selected folder stay in their original locations and must be reopened manually.
 
