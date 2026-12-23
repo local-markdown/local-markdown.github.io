@@ -20,9 +20,22 @@ The editor remembers only the last folder reference in IndexedDB. On launch it r
 
 The editor saves the workspace in `.local-markdown.json` and keeps the previous valid version in `.local-markdown.backup.json`. It recovers from the backup if the main file is missing or damaged. Back up your Markdown files separately. Files outside the selected folder stay in their original locations and must be reopened manually.
 
+### Mermaid diagrams
+
+Mermaid previews work offline. Paste this block into a note and move the cursor to a line outside the block.
+
+````markdown
+```mermaid
+flowchart LR
+  Draft --> Review --> Done
+```
+````
+
+Click the diagram to edit its source, or use the expand button to view it full-screen. The Markdown file keeps the original code.
+
 ## Online edition
 
-[Open the online edition](https://local-markdown.github.io/local-markdown-online.html) for Excalidraw, Mermaid previews, remote images, Word export or a previous browser session. This edition needs internet access.
+[Open the online edition](https://local-markdown.github.io/local-markdown-online.html) for Excalidraw, remote images, Word export or a previous browser session. This edition needs internet access.
 
 Open Local Markdown in desktop Chrome or Edge, choose a Markdown file, and start writing. You do not need to download an app or create an account. Local Markdown saves changes directly to files on your computer.
 
@@ -107,3 +120,5 @@ If you prefer, you can still download [`local-markdown-online.html`](https://git
 ## Run tests
 
 Run `npm ci` followed by `npm test`. The test-only dependencies exercise inline rendering with the same pinned Markdown parser as the app and check table DOM round-trips. The app remains a standalone HTML file with no build step.
+
+To update the bundled renderer, unpack the desired `mermaid` npm release and run `node scripts/embed-mermaid.mjs path/to/package`. This replaces only the compressed renderer and its license in `local-markdown.html`.
